@@ -1,0 +1,1046 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>捷運車輪 PdM 維修決策儀表板</title>
+  <style>
+    :root {
+      --bg: #eef2f6;
+      --panel: #ffffff;
+      --ink: #203040;
+      --muted: #6f7d8a;
+      --line: #d9e2ec;
+      --blue: #2f80ed;
+      --purple: #8e44ad;
+      --green: #27ae60;
+      --yellow: #f1c40f;
+      --orange: #e67e22;
+      --red: #e74c3c;
+      --dark: #2c3e50;
+      --shadow: 0 6px 18px rgba(32, 48, 64, 0.10);
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 22px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: "Noto Sans TC", "Microsoft JhengHei", "Segoe UI", Arial, sans-serif;
+      line-height: 1.5;
+    }
+
+    .header {
+      max-width: 1480px;
+      margin: 0 auto 18px auto;
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 18px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 2rem;
+      color: var(--dark);
+      letter-spacing: 0.02em;
+    }
+
+    .header p {
+      margin: 6px 0 0 0;
+      color: var(--muted);
+      font-size: 0.98rem;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 12px;
+      border-radius: 999px;
+      background: #e8f3ff;
+      color: #1b5fa7;
+      font-weight: 700;
+      white-space: nowrap;
+      border: 1px solid #cfe8ff;
+    }
+
+    .layout {
+      max-width: 1480px;
+      margin: 0 auto;
+      display: grid;
+      grid-template-columns: 390px minmax(0, 1fr);
+      gap: 18px;
+    }
+
+    .panel {
+      background: var(--panel);
+      border-radius: 14px;
+      box-shadow: var(--shadow);
+      padding: 20px;
+    }
+
+    .panel h2 {
+      margin: 0 0 14px 0;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--blue);
+      font-size: 1.15rem;
+      color: var(--dark);
+    }
+
+    .panel h3 {
+      margin: 18px 0 10px 0;
+      font-size: 1rem;
+      color: var(--dark);
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; }
+    .grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+
+    label {
+      display: block;
+      font-weight: 700;
+      color: #34495e;
+      margin-bottom: 5px;
+      font-size: 0.88rem;
+    }
+
+    .field { margin-bottom: 12px; }
+
+    input, select, textarea {
+      width: 100%;
+      border: 1px solid #cbd5df;
+      border-radius: 8px;
+      padding: 10px 11px;
+      font-size: 0.98rem;
+      color: var(--ink);
+      background: #fff;
+      outline: none;
+      transition: 0.16s border-color, 0.16s box-shadow;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--blue);
+      box-shadow: 0 0 0 3px rgba(47, 128, 237, 0.14);
+    }
+
+    textarea {
+      min-height: 110px;
+      resize: vertical;
+      font-family: Consolas, "Courier New", monospace;
+      font-size: 0.85rem;
+    }
+
+    .hint {
+      margin-top: 4px;
+      color: var(--muted);
+      font-size: 0.78rem;
+    }
+
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 10px; }
+
+    button {
+      border: none;
+      border-radius: 9px;
+      padding: 11px 12px;
+      font-weight: 800;
+      font-size: 0.96rem;
+      cursor: pointer;
+      transition: 0.16s transform, 0.16s filter;
+    }
+
+    button:hover { transform: translateY(-1px); filter: brightness(0.98); }
+    .primary { background: var(--blue); color: white; }
+    .secondary { background: #e8eef5; color: var(--dark); }
+    .danger { background: var(--red); color: white; }
+
+    .switch {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 6px 0 10px 0;
+      color: #34495e;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+
+    .switch input { width: auto; }
+
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(130px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card {
+      border-radius: 13px;
+      color: white;
+      padding: 15px;
+      min-height: 116px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.10);
+    }
+
+    .card h3 {
+      color: rgba(255,255,255,0.95);
+      font-size: 0.92rem;
+      margin: 0;
+      line-height: 1.25;
+    }
+
+    .card .value {
+      font-size: 1.95rem;
+      font-weight: 900;
+      line-height: 1;
+      margin-top: 10px;
+    }
+
+    .card .unit {
+      margin-top: 4px;
+      font-size: 0.82rem;
+      opacity: 0.92;
+    }
+
+    .bg-green { background: var(--green); }
+    .bg-blue { background: var(--blue); }
+    .bg-purple { background: var(--purple); }
+    .bg-yellow { background: var(--yellow); color: #333; }
+    .bg-yellow h3 { color: #333; }
+    .bg-orange { background: var(--orange); }
+    .bg-red { background: var(--red); }
+    .bg-dark { background: var(--dark); }
+
+    .recommendation {
+      display: grid;
+      grid-template-columns: 170px 1fr;
+      gap: 14px;
+      align-items: stretch;
+      background: #f8fbff;
+      border: 1px solid #dceafd;
+      border-radius: 13px;
+      padding: 14px;
+      margin-bottom: 16px;
+    }
+
+    .risk-block {
+      border-radius: 12px;
+      color: white;
+      padding: 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 1.15rem;
+    }
+
+    .risk-block small {
+      display: block;
+      font-size: 0.78rem;
+      opacity: 0.9;
+      margin-top: 4px;
+      font-weight: 700;
+    }
+
+    .recommendation .text {
+      color: var(--ink);
+      font-size: 0.98rem;
+    }
+
+    .recommendation .text strong { color: var(--dark); }
+
+    .chart-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    .chart-card {
+      border: 1px solid var(--line);
+      border-radius: 13px;
+      padding: 14px;
+      background: #fff;
+    }
+
+    .chart-title {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+      font-weight: 900;
+      color: var(--dark);
+    }
+
+    canvas {
+      width: 100%;
+      height: 300px;
+      display: block;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      overflow: hidden;
+      border-radius: 12px;
+      font-size: 0.92rem;
+    }
+
+    th, td {
+      padding: 10px 11px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+      vertical-align: top;
+    }
+
+    th {
+      background: #f0f5fb;
+      color: var(--dark);
+      font-weight: 900;
+    }
+
+    tr:last-child td { border-bottom: none; }
+
+    .pill {
+      display: inline-block;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-weight: 900;
+      font-size: 0.78rem;
+      color: white;
+    }
+
+    .audit {
+      margin-top: 16px;
+      color: var(--muted);
+      background: #fbfcfe;
+      border: 1px dashed #cbd5df;
+      border-radius: 12px;
+      padding: 12px;
+      font-size: 0.86rem;
+    }
+
+    .audit code {
+      color: var(--dark);
+      background: #eef2f6;
+      border-radius: 4px;
+      padding: 1px 4px;
+    }
+
+    .small { font-size: 0.84rem; color: var(--muted); }
+
+    @media (max-width: 1180px) {
+      .layout { grid-template-columns: 1fr; }
+      .cards { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    @media (max-width: 760px) {
+      body { padding: 14px; }
+      .header { flex-direction: column; align-items: flex-start; }
+      .cards, .grid-3, .grid-4, .chart-grid, .recommendation { grid-template-columns: 1fr; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="header">
+    <div>
+      <h1>捷運車輪 PdM 維修決策儀表板</h1>
+      <p>整合輪緣厚度 Sd、車輪直徑 D、左右輪徑差 ΔD 與 qR 門檻，輸出可追溯的維修建議。</p>
+    </div>
+    <div class="badge">MVP 上線試用版｜無隨機雜訊</div>
+  </header>
+
+  <main class="layout">
+    <aside class="panel">
+      <h2>車輪資料輸入</h2>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="trainId">列車 / 車組</label>
+          <input id="trainId" value="TR-001" />
+        </div>
+        <div class="field">
+          <label for="carId">車廂</label>
+          <input id="carId" value="C01" />
+        </div>
+      </div>
+
+      <div class="grid-3">
+        <div class="field">
+          <label for="bogieId">轉向架</label>
+          <select id="bogieId"><option>B1</option><option>B2</option></select>
+        </div>
+        <div class="field">
+          <label for="axleId">軸位</label>
+          <select id="axleId"><option>A1</option><option>A2</option></select>
+        </div>
+        <div class="field">
+          <label for="sideId">左右輪</label>
+          <select id="sideId"><option>L</option><option>R</option></select>
+        </div>
+      </div>
+
+      <h3>目前量測值</h3>
+      <div class="grid-2">
+        <div class="field">
+          <label for="mileage">累積里程 M（萬公里）</label>
+          <input type="number" id="mileage" step="0.1" value="80" />
+        </div>
+        <div class="field">
+          <label for="lastMeasureDate">量測日期</label>
+          <input type="date" id="lastMeasureDate" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="sd">輪緣厚度 Sd（mm）</label>
+          <input type="number" id="sd" step="0.01" value="31.50" />
+        </div>
+        <div class="field">
+          <label for="qr">qR（mm）</label>
+          <input type="number" id="qr" step="0.01" value="7.20" />
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label for="diameter">本輪直徑 D（mm）</label>
+          <input type="number" id="diameter" step="0.1" value="820.0" />
+        </div>
+        <div class="field">
+          <label for="oppositeDiameter">同軸對側輪 D（mm）</label>
+          <input type="number" id="oppositeDiameter" step="0.1" value="819.2" />
+        </div>
+      </div>
+
+      <h3>磨耗率設定</h3>
+      <div class="switch">
+        <input type="checkbox" id="conservativeMode" checked />
+        <span>保守模式：採用歷史與近期中較大的磨耗率</span>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="sdRateHistoric">Sd 歷史磨耗率（mm/萬公里）</label>
+          <input type="number" id="sdRateHistoric" step="0.001" value="0.020" />
+        </div>
+        <div class="field">
+          <label for="sdRateRecent">Sd 近期磨耗率（mm/萬公里）</label>
+          <input type="number" id="sdRateRecent" step="0.001" value="0.040" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="dRateHistoric">D 歷史下降率（mm/萬公里）</label>
+          <input type="number" id="dRateHistoric" step="0.001" value="0.120" />
+        </div>
+        <div class="field">
+          <label for="dRateRecent">D 近期下降率（mm/萬公里）</label>
+          <input type="number" id="dRateRecent" step="0.001" value="0.160" />
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="field">
+          <label for="deltaRate">ΔD 擴大率（mm/萬公里）</label>
+          <input type="number" id="deltaRate" step="0.001" value="0.010" />
+        </div>
+        <div class="field">
+          <label for="uncertainty">量測不確定度 U（mm）</label>
+          <input type="number" id="uncertainty" step="0.01" value="0.12" />
+        </div>
+      </div>
+
+      <h3>維修管理門檻</h3>
+      <div class="grid-3">
+        <div class="field">
+          <label for="srA">SR A 預警</label>
+          <input type="number" id="srA" step="0.1" value="30.0" />
+        </div>
+        <div class="field">
+          <label for="sr100">SR100 介入</label>
+          <input type="number" id="sr100" step="0.1" value="29.5" />
+        </div>
+        <div class="field">
+          <label for="srLim">SRlim 停用</label>
+          <input type="number" id="srLim" step="0.1" value="28.0" />
+        </div>
+      </div>
+      <div class="grid-3">
+        <div class="field">
+          <label for="dMin">Dmin 最小輪徑</label>
+          <input type="number" id="dMin" step="0.1" value="780.0" />
+        </div>
+        <div class="field">
+          <label for="deltaLimit">ΔD 限值</label>
+          <input type="number" id="deltaLimit" step="0.1" value="2.0" />
+        </div>
+        <div class="field">
+          <label for="qrMin">qR 最小值</label>
+          <input type="number" id="qrMin" step="0.1" value="6.5" />
+        </div>
+      </div>
+
+      <button class="primary" onclick="updateDashboard()">計算 PdM 與維修建議</button>
+      <div class="btn-row">
+        <button class="secondary" onclick="saveCase()">儲存本機案例</button>
+        <button class="secondary" onclick="exportReport()">匯出報表 CSV</button>
+      </div>
+
+      <h3>批次資料匯入（選用）</h3>
+      <textarea id="csvInput" placeholder="mileage,Sd,D,oppositeD,qR&#10;0,33.0,840.0,839.8,8.2&#10;20,32.4,836.9,836.5,7.9&#10;40,31.9,833.7,833.1,7.6&#10;80,31.5,820.0,819.2,7.2"></textarea>
+      <div class="hint">貼上歷史量測資料後，可自動估計 Sd 與 D 的磨耗率。里程單位：萬公里。</div>
+      <div class="btn-row">
+        <button class="secondary" onclick="loadCsvExample()">放入範例</button>
+        <button class="primary" onclick="importCsv()">匯入並估計磨耗率</button>
+      </div>
+    </aside>
+
+    <section class="panel">
+      <h2>車隊維修決策輸出</h2>
+
+      <div class="cards">
+        <div class="card bg-green" id="statusCard">
+          <h3>綜合狀態</h3>
+          <div class="value" id="overallStatus">--</div>
+          <div class="unit" id="overallUnit">等待計算</div>
+        </div>
+        <div class="card bg-dark">
+          <h3>最早風險來源</h3>
+          <div class="value" id="firstRisk">--</div>
+          <div class="unit" id="firstRiskUnit">RUL 最小者</div>
+        </div>
+        <div class="card bg-blue">
+          <h3>到 SR100 剩餘壽命</h3>
+          <div class="value" id="rulSR100">--</div>
+          <div class="unit">萬公里</div>
+        </div>
+        <div class="card bg-orange">
+          <h3>到 SRlim 剩餘壽命</h3>
+          <div class="value" id="rulSRLim">--</div>
+          <div class="unit">萬公里</div>
+        </div>
+        <div class="card bg-purple">
+          <h3>到 Dmin 剩餘壽命</h3>
+          <div class="value" id="rulDmin">--</div>
+          <div class="unit">萬公里</div>
+        </div>
+        <div class="card bg-red">
+          <h3>輪徑差 ΔD</h3>
+          <div class="value" id="deltaDVal">--</div>
+          <div class="unit" id="deltaDUnit">mm</div>
+        </div>
+      </div>
+
+      <div class="recommendation">
+        <div class="risk-block bg-green" id="riskBlock">--<small>風險等級</small></div>
+        <div class="text" id="recommendText">請先按下「計算 PdM 與維修建議」。</div>
+      </div>
+
+      <div class="chart-grid">
+        <div class="chart-card">
+          <div class="chart-title">
+            <span>輪緣厚度 Sd 趨勢與門檻</span>
+            <span class="small">含 ±U 預測帶</span>
+          </div>
+          <canvas id="sdChart" width="700" height="320"></canvas>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">
+            <span>車輪直徑 D 趨勢與 Dmin</span>
+            <span class="small">材料壽命</span>
+          </div>
+          <canvas id="dChart" width="700" height="320"></canvas>
+        </div>
+      </div>
+
+      <div class="chart-card">
+        <div class="chart-title">
+          <span>維修優先順序</span>
+          <span class="small" id="modelMeta">模型版本：MVP-2026-07</span>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th>排序</th>
+              <th>風險項目</th>
+              <th>目前值</th>
+              <th>門檻</th>
+              <th>RUL（萬公里）</th>
+              <th>建議處置</th>
+            </tr>
+          </thead>
+          <tbody id="priorityTable">
+            <tr><td colspan="6">尚未計算。</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="audit" id="auditBox">
+        稽核紀錄：本頁不使用隨機雜訊；所有結果由輸入資料、門檻與固定公式產生。正式上線時請接後端資料庫、帳號權限與模型版本紀錄。
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const MODEL_VERSION = "MVP-2026-07-wheel-pdm";
+    let lastResult = null;
+
+    function $(id) { return document.getElementById(id); }
+    function num(id) { return parseFloat($(id).value); }
+    function txt(id) { return ($(id).value || "").trim(); }
+    function finite(v) { return Number.isFinite(v); }
+    function fmt(v, d = 1) { return finite(v) ? v.toFixed(d) : "--"; }
+    function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
+
+    function todayForInput() {
+      const d = new Date();
+      const yyyy = d.getFullYear();
+      const mm = String(d.getMonth() + 1).padStart(2, "0");
+      const dd = String(d.getDate()).padStart(2, "0");
+      return `${yyyy}-${mm}-${dd}`;
+    }
+
+    function calcRulDown(current, threshold, rate) {
+      if (!finite(current) || !finite(threshold) || !finite(rate) || rate <= 0) return Infinity;
+      if (current <= threshold) return 0;
+      return (current - threshold) / rate;
+    }
+
+    function calcRulUp(current, threshold, rate) {
+      if (!finite(current) || !finite(threshold) || !finite(rate) || rate <= 0) return Infinity;
+      if (current >= threshold) return 0;
+      return (threshold - current) / rate;
+    }
+
+    function selectedRate(historic, recent) {
+      if ($("conservativeMode").checked) return Math.max(historic, recent);
+      return recent;
+    }
+
+    function statusByRul(minRul, hasExceeded) {
+      if (hasExceeded) return { label: "超限", color: "bg-red", action: "立即覆核，依維修規範限制出車或停用，並安排處置。" };
+      if (minRul <= 10) return { label: "高風險", color: "bg-red", action: "列入高優先維修清單，建議立即排程鏇削或複測確認。" };
+      if (minRul <= 30) return { label: "預警", color: "bg-orange", action: "提高量測頻率，納入下一輪維修排程。" };
+      if (minRul <= 60) return { label: "追蹤", color: "bg-yellow", action: "維持營運，但應持續追蹤磨耗率是否加速。" };
+      return { label: "正常", color: "bg-green", action: "依既有週期維持定期量測。" };
+    }
+
+    function updateDashboard() {
+      const sd = num("sd");
+      const qr = num("qr");
+      const diameter = num("diameter");
+      const oppD = num("oppositeDiameter");
+      const srA = num("srA");
+      const sr100 = num("sr100");
+      const srLim = num("srLim");
+      const dMin = num("dMin");
+      const deltaLimit = num("deltaLimit");
+      const qrMin = num("qrMin");
+      const U = Math.max(0, num("uncertainty") || 0);
+
+      const sdRate = selectedRate(num("sdRateHistoric"), num("sdRateRecent"));
+      const dRate = selectedRate(num("dRateHistoric"), num("dRateRecent"));
+      const deltaRate = num("deltaRate");
+      const deltaD = Math.abs(diameter - oppD);
+
+      const rulSRA = calcRulDown(sd, srA, sdRate);
+      const rulSR100 = calcRulDown(sd, sr100, sdRate);
+      const rulSRLim = calcRulDown(sd, srLim, sdRate);
+      const rulDmin = calcRulDown(diameter, dMin, dRate);
+      const rulDelta = calcRulUp(deltaD, deltaLimit, deltaRate);
+      const qrExceeded = qr <= qrMin;
+
+      const rows = [
+        {
+          item: "輪緣厚度 Sd 到 SR100",
+          current: `${fmt(sd, 2)} mm`,
+          threshold: `${fmt(sr100, 1)} mm`,
+          rul: rulSR100,
+          action: "排程鏇削 / 複測輪緣幾何"
+        },
+        {
+          item: "輪緣厚度 Sd 到 SRlim",
+          current: `${fmt(sd, 2)} mm`,
+          threshold: `${fmt(srLim, 1)} mm`,
+          rul: rulSRLim,
+          action: "接近時不得延後，需主管覆核"
+        },
+        {
+          item: "車輪直徑 D 到 Dmin",
+          current: `${fmt(diameter, 1)} mm`,
+          threshold: `${fmt(dMin, 1)} mm`,
+          rul: rulDmin,
+          action: "評估剩餘材料壽命與更換時程"
+        },
+        {
+          item: "左右輪徑差 ΔD 到限值",
+          current: `${fmt(deltaD, 2)} mm`,
+          threshold: `${fmt(deltaLimit, 1)} mm`,
+          rul: rulDelta,
+          action: "檢查同軸配對與是否需成對鏇削"
+        },
+        {
+          item: "qR 幾何門檻",
+          current: `${fmt(qr, 2)} mm`,
+          threshold: `≥ ${fmt(qrMin, 1)} mm`,
+          rul: qrExceeded ? 0 : Infinity,
+          action: qrExceeded ? "立即複測 qR 與輪緣角度" : "持續追蹤"
+        }
+      ].sort((a, b) => a.rul - b.rul);
+
+      const finiteRows = rows.filter(r => finite(r.rul));
+      const minRow = finiteRows.length ? finiteRows[0] : rows[0];
+      const minRul = finite(minRow.rul) ? minRow.rul : 9999;
+      const hasExceeded = sd <= srLim || diameter <= dMin || deltaD >= deltaLimit || qrExceeded;
+      const st = statusByRul(minRul, hasExceeded);
+
+      $("rulSR100").innerText = rulSR100 === 0 ? "已達" : fmt(rulSR100, 1);
+      $("rulSRLim").innerText = rulSRLim === 0 ? "已達" : fmt(rulSRLim, 1);
+      $("rulDmin").innerText = rulDmin === 0 ? "已達" : fmt(rulDmin, 1);
+      $("deltaDVal").innerText = fmt(deltaD, 2);
+      $("deltaDUnit").innerText = deltaD >= deltaLimit ? "mm｜已超限" : "mm";
+      $("firstRisk").innerText = minRow.item.includes("Sd") ? "Sd" : (minRow.item.includes("直徑") ? "D" : (minRow.item.includes("ΔD") ? "ΔD" : "qR"));
+      $("firstRiskUnit").innerText = finite(minRow.rul) ? `${fmt(minRow.rul, 1)} 萬公里` : "無可估 RUL";
+      $("overallStatus").innerText = st.label;
+      $("overallUnit").innerText = hasExceeded ? "需立即處置" : `最早 ${fmt(minRul, 1)} 萬公里`;
+
+      const statusCard = $("statusCard");
+      statusCard.className = `card ${st.color}`;
+      const riskBlock = $("riskBlock");
+      riskBlock.className = `risk-block ${st.color}`;
+      riskBlock.innerHTML = `${st.label}<small>風險等級</small>`;
+
+      const identity = `${txt("trainId")}-${txt("carId")}-${txt("bogieId")}-${txt("axleId")}-${txt("sideId")}`;
+      $("recommendText").innerHTML = `
+        <strong>${identity}</strong>：最早風險為 <strong>${minRow.item}</strong>，估計 RUL 為 <strong>${finite(minRow.rul) ? fmt(minRow.rul, 1) + " 萬公里" : "無法估計"}</strong>。<br>
+        建議：${st.action}<br>
+        採用磨耗率：Sd = <strong>${fmt(sdRate, 3)}</strong> mm/萬公里；D = <strong>${fmt(dRate, 3)}</strong> mm/萬公里；ΔD = <strong>${fmt(deltaRate, 3)}</strong> mm/萬公里。
+      `;
+
+      renderPriorityTable(rows);
+      drawSdChart(sd, srA, sr100, srLim, sdRate, U);
+      drawDChart(diameter, dMin, dRate, U);
+
+      lastResult = {
+        generatedAt: new Date().toISOString(),
+        modelVersion: MODEL_VERSION,
+        identity,
+        inputs: { sd, qr, diameter, oppD, srA, sr100, srLim, dMin, deltaLimit, qrMin, sdRate, dRate, deltaRate, U },
+        outputs: { rulSRA, rulSR100, rulSRLim, rulDmin, rulDelta, deltaD, status: st.label, firstRisk: minRow.item }
+      };
+
+      $("auditBox").innerHTML = `
+        稽核紀錄：${new Date().toLocaleString("zh-TW")} 產生；模型版本 <code>${MODEL_VERSION}</code>。
+        本頁移除隨機雜訊，採固定公式計算：<code>RUL = (目前值 - 門檻) / 磨耗率</code>；
+        保守模式目前為 <code>${$("conservativeMode").checked ? "開啟" : "關閉"}</code>。
+      `;
+    }
+
+    function renderPriorityTable(rows) {
+      const tbody = $("priorityTable");
+      tbody.innerHTML = "";
+      rows.forEach((r, idx) => {
+        const tr = document.createElement("tr");
+        const risk = r.rul === 0 ? "超限" : (r.rul <= 10 ? "高" : (r.rul <= 30 ? "中" : (r.rul <= 60 ? "低" : "追蹤")));
+        const cls = r.rul === 0 || r.rul <= 10 ? "bg-red" : (r.rul <= 30 ? "bg-orange" : (r.rul <= 60 ? "bg-yellow" : "bg-green"));
+        tr.innerHTML = `
+          <td>${idx + 1}</td>
+          <td>${r.item} <span class="pill ${cls}">${risk}</span></td>
+          <td>${r.current}</td>
+          <td>${r.threshold}</td>
+          <td>${finite(r.rul) ? fmt(r.rul, 1) : "--"}</td>
+          <td>${r.action}</td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function drawLineChart(canvasId, title, series, yLabel, xMax, yMinPad = 1, yMaxPad = 1) {
+      const canvas = $(canvasId);
+      const ctx = canvas.getContext("2d");
+      const W = canvas.width;
+      const H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const margin = { left: 62, right: 24, top: 24, bottom: 44 };
+      const plotW = W - margin.left - margin.right;
+      const plotH = H - margin.top - margin.bottom;
+
+      let allY = [];
+      series.forEach(s => s.points.forEach(p => allY.push(p.y)));
+      let yMin = Math.min(...allY) - yMinPad;
+      let yMax = Math.max(...allY) + yMaxPad;
+      if (!finite(yMin) || !finite(yMax) || yMax === yMin) { yMin = 0; yMax = 1; }
+
+      const xToPx = x => margin.left + (x / xMax) * plotW;
+      const yToPx = y => margin.top + (1 - (y - yMin) / (yMax - yMin)) * plotH;
+
+      ctx.strokeStyle = "#d9e2ec";
+      ctx.lineWidth = 1;
+      ctx.font = "12px Microsoft JhengHei, Arial";
+      ctx.fillStyle = "#6f7d8a";
+      ctx.textAlign = "right";
+      ctx.textBaseline = "middle";
+
+      for (let i = 0; i <= 5; i++) {
+        const y = yMin + (yMax - yMin) * i / 5;
+        const py = yToPx(y);
+        ctx.beginPath();
+        ctx.moveTo(margin.left, py);
+        ctx.lineTo(W - margin.right, py);
+        ctx.stroke();
+        ctx.fillText(y.toFixed(1), margin.left - 8, py);
+      }
+
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      for (let i = 0; i <= 5; i++) {
+        const x = xMax * i / 5;
+        const px = xToPx(x);
+        ctx.beginPath();
+        ctx.moveTo(px, margin.top);
+        ctx.lineTo(px, H - margin.bottom);
+        ctx.stroke();
+        ctx.fillText(x.toFixed(0), px, H - margin.bottom + 10);
+      }
+
+      ctx.strokeStyle = "#203040";
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(margin.left, margin.top);
+      ctx.lineTo(margin.left, H - margin.bottom);
+      ctx.lineTo(W - margin.right, H - margin.bottom);
+      ctx.stroke();
+
+      series.forEach(s => {
+        ctx.save();
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = s.width || 2;
+        ctx.setLineDash(s.dash || []);
+        ctx.beginPath();
+        s.points.forEach((p, i) => {
+          const px = xToPx(p.x);
+          const py = yToPx(p.y);
+          if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        });
+        ctx.stroke();
+        ctx.restore();
+      });
+
+      let legendX = margin.left;
+      series.forEach(s => {
+        ctx.strokeStyle = s.color;
+        ctx.lineWidth = 3;
+        ctx.setLineDash(s.dash || []);
+        ctx.beginPath();
+        ctx.moveTo(legendX, 14);
+        ctx.lineTo(legendX + 24, 14);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        ctx.fillStyle = "#203040";
+        ctx.textAlign = "left";
+        ctx.textBaseline = "middle";
+        ctx.fillText(s.name, legendX + 30, 14);
+        legendX += ctx.measureText(s.name).width + 72;
+      });
+
+      ctx.fillStyle = "#6f7d8a";
+      ctx.textAlign = "center";
+      ctx.fillText("未來里程（萬公里）", margin.left + plotW / 2, H - 14);
+      ctx.save();
+      ctx.translate(18, margin.top + plotH / 2);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText(yLabel, 0, 0);
+      ctx.restore();
+    }
+
+    function makeTrend(current, rate, xMax, uncertainty = 0, offset = 0) {
+      const points = [];
+      const step = Math.max(1, Math.ceil(xMax / 30));
+      for (let x = 0; x <= xMax; x += step) {
+        points.push({ x, y: current - rate * x + offset });
+      }
+      if (points[points.length - 1].x !== xMax) points.push({ x: xMax, y: current - rate * xMax + offset });
+      return points;
+    }
+
+    function makeHorizontal(y, xMax) {
+      return [{ x: 0, y }, { x: xMax, y }];
+    }
+
+    function drawSdChart(sd, srA, sr100, srLim, rate, U) {
+      const ruls = [calcRulDown(sd, srLim, rate), calcRulDown(sd, sr100, rate), calcRulDown(sd, srA, rate)].filter(finite);
+      const xMax = Math.max(30, Math.ceil(Math.max(...ruls, 30) + 20));
+      drawLineChart("sdChart", "Sd", [
+        { name: "Sd 預測", color: "#2f80ed", width: 3, points: makeTrend(sd, rate, xMax) },
+        { name: "+U", color: "#94a3b8", width: 1.4, dash: [6, 4], points: makeTrend(sd, rate, xMax, U, U) },
+        { name: "-U", color: "#94a3b8", width: 1.4, dash: [6, 4], points: makeTrend(sd, rate, xMax, U, -U) },
+        { name: "SR A", color: "#f1c40f", width: 2, dash: [6, 4], points: makeHorizontal(srA, xMax) },
+        { name: "SR100", color: "#e67e22", width: 2, dash: [6, 4], points: makeHorizontal(sr100, xMax) },
+        { name: "SRlim", color: "#e74c3c", width: 2, dash: [6, 4], points: makeHorizontal(srLim, xMax) }
+      ], "輪緣厚度 Sd（mm）", xMax, 0.7, 0.7);
+    }
+
+    function drawDChart(diameter, dMin, rate, U) {
+      const rul = calcRulDown(diameter, dMin, rate);
+      const xMax = Math.max(100, Math.ceil((finite(rul) ? rul : 100) + 30));
+      drawLineChart("dChart", "D", [
+        { name: "D 預測", color: "#8e44ad", width: 3, points: makeTrend(diameter, rate, xMax) },
+        { name: "+U", color: "#94a3b8", width: 1.4, dash: [6, 4], points: makeTrend(diameter, rate, xMax, U, U) },
+        { name: "-U", color: "#94a3b8", width: 1.4, dash: [6, 4], points: makeTrend(diameter, rate, xMax, U, -U) },
+        { name: "Dmin", color: "#e74c3c", width: 2, dash: [6, 4], points: makeHorizontal(dMin, xMax) }
+      ], "車輪直徑 D（mm）", xMax, 2, 2);
+    }
+
+    function parseCsv(text) {
+      const lines = text.split(/\r?\n/).map(x => x.trim()).filter(Boolean);
+      if (lines.length < 2) throw new Error("至少需要標題列與一筆資料。請使用欄位 mileage,Sd,D,oppositeD,qR。 ");
+      const header = lines[0].split(",").map(h => h.trim().toLowerCase());
+      const idx = name => header.indexOf(name.toLowerCase());
+      const mi = idx("mileage"), si = idx("sd"), di = idx("d"), oi = idx("opposited"), qi = idx("qr");
+      if (mi < 0 || si < 0 || di < 0) throw new Error("必要欄位為 mileage,Sd,D；選用欄位為 oppositeD,qR。 ");
+      const data = [];
+      for (let i = 1; i < lines.length; i++) {
+        const cols = lines[i].split(",").map(c => c.trim());
+        data.push({
+          mileage: parseFloat(cols[mi]),
+          sd: parseFloat(cols[si]),
+          d: parseFloat(cols[di]),
+          oppositeD: oi >= 0 ? parseFloat(cols[oi]) : NaN,
+          qr: qi >= 0 ? parseFloat(cols[qi]) : NaN
+        });
+      }
+      return data.filter(r => finite(r.mileage) && finite(r.sd) && finite(r.d)).sort((a, b) => a.mileage - b.mileage);
+    }
+
+    function slopeRegression(data, yKey) {
+      const pts = data.filter(r => finite(r[yKey]));
+      if (pts.length < 2) return NaN;
+      const mx = pts.reduce((s, r) => s + r.mileage, 0) / pts.length;
+      const my = pts.reduce((s, r) => s + r[yKey], 0) / pts.length;
+      let num = 0, den = 0;
+      pts.forEach(r => { num += (r.mileage - mx) * (r[yKey] - my); den += (r.mileage - mx) ** 2; });
+      if (den === 0) return NaN;
+      return num / den;
+    }
+
+    function importCsv() {
+      try {
+        const data = parseCsv($("csvInput").value);
+        if (data.length < 2) throw new Error("有效資料不足兩筆。 ");
+        const last = data[data.length - 1];
+        $("mileage").value = last.mileage.toFixed(1);
+        $("sd").value = last.sd.toFixed(2);
+        $("diameter").value = last.d.toFixed(1);
+        if (finite(last.oppositeD)) $("oppositeDiameter").value = last.oppositeD.toFixed(1);
+        if (finite(last.qr)) $("qr").value = last.qr.toFixed(2);
+
+        const sdSlope = slopeRegression(data, "sd");
+        const dSlope = slopeRegression(data, "d");
+        const deltaData = data.map(r => ({ mileage: r.mileage, delta: Math.abs(r.d - r.oppositeD) })).filter(r => finite(r.delta));
+        const deltaSlope = slopeRegression(deltaData, "delta");
+
+        if (finite(sdSlope)) {
+          const rate = Math.max(0.001, -sdSlope);
+          $("sdRateHistoric").value = rate.toFixed(3);
+          $("sdRateRecent").value = rate.toFixed(3);
+        }
+        if (finite(dSlope)) {
+          const rate = Math.max(0.001, -dSlope);
+          $("dRateHistoric").value = rate.toFixed(3);
+          $("dRateRecent").value = rate.toFixed(3);
+        }
+        if (finite(deltaSlope)) {
+          $("deltaRate").value = Math.max(0.001, deltaSlope).toFixed(3);
+        }
+        updateDashboard();
+        alert(`已匯入 ${data.length} 筆資料，並更新磨耗率估計。`);
+      } catch (err) {
+        alert("匯入失敗：" + err.message);
+      }
+    }
+
+    function loadCsvExample() {
+      $("csvInput").value = `mileage,Sd,D,oppositeD,qR
+0,33.00,840.0,839.8,8.20
+20,32.42,836.9,836.5,7.90
+40,31.92,833.7,833.1,7.60
+60,31.70,826.8,826.1,7.35
+80,31.50,820.0,819.2,7.20`;
+    }
+
+    function allInputIds() {
+      return ["trainId","carId","bogieId","axleId","sideId","mileage","lastMeasureDate","sd","qr","diameter","oppositeDiameter","conservativeMode","sdRateHistoric","sdRateRecent","dRateHistoric","dRateRecent","deltaRate","uncertainty","srA","sr100","srLim","dMin","deltaLimit","qrMin","csvInput"];
+    }
+
+    function saveCase() {
+      const payload = {};
+      allInputIds().forEach(id => {
+        const el = $(id);
+        payload[id] = el.type === "checkbox" ? el.checked : el.value;
+      });
+      localStorage.setItem("mrtWheelPdmCase", JSON.stringify(payload));
+      alert("已儲存到本機瀏覽器。正式版請改存後端資料庫。 ");
+    }
+
+    function loadCase() {
+      const raw = localStorage.getItem("mrtWheelPdmCase");
+      if (!raw) return;
+      try {
+        const payload = JSON.parse(raw);
+        allInputIds().forEach(id => {
+          if (!(id in payload)) return;
+          const el = $(id);
+          if (el.type === "checkbox") el.checked = payload[id]; else el.value = payload[id];
+        });
+      } catch {}
+    }
+
+    function exportReport() {
+      if (!lastResult) updateDashboard();
+      const r = lastResult;
+      const lines = [
+        ["generatedAt", r.generatedAt],
+        ["modelVersion", r.modelVersion],
+        ["wheelIdentity", r.identity],
+        ["status", r.outputs.status],
+        ["firstRisk", r.outputs.firstRisk],
+        ["Sd_mm", r.inputs.sd],
+        ["qR_mm", r.inputs.qr],
+        ["D_mm", r.inputs.diameter],
+        ["oppositeD_mm", r.inputs.oppD],
+        ["deltaD_mm", r.outputs.deltaD],
+        ["RUL_SR100_10k_km", r.outputs.rulSR100],
+        ["RUL_SRlim_10k_km", r.outputs.rulSRLim],
+        ["RUL_Dmin_10k_km", r.outputs.rulDmin],
+        ["RUL_deltaD_10k_km", r.outputs.rulDelta],
+        ["sdRate_mm_per_10k_km", r.inputs.sdRate],
+        ["dRate_mm_per_10k_km", r.inputs.dRate],
+        ["deltaRate_mm_per_10k_km", r.inputs.deltaRate]
+      ];
+      const csv = lines.map(row => row.map(v => `"${String(v).replace(/"/g, '""')}"`).join(",")).join("\n");
+      const blob = new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `wheel_pdm_report_${r.identity}_${new Date().toISOString().slice(0,10)}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    window.addEventListener("load", () => {
+      $("lastMeasureDate").value = todayForInput();
+      loadCase();
+      updateDashboard();
+    });
+  </script>
+</body>
+</html>
